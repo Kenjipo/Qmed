@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q-Med - Queue Management System</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .card-shadow-lg {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const generateId = () => Math.random().toString(36).substr(2, 9);
+
+        const mockAuth = {
+          login: (email, password) => {
+            return new Promise((resolve) => {
+              setTimeout(() => {
+                if (email && password) {
+                  resolve({ success: true, user: { email, name: email.split('@')[0] } });
+                } else {
+                  resolve({ success: false, error: 'Invalid credentials' });
+                }
+              }, 500);
+            });
+          },
+          signup: (data) => {
+            return new Promise((resolve) => {
+              setTimeout(() => {
+                resolve({ success: true, user: { email: data.email, name: data.fullName } });
+              }, 500);
+            });
+          }
+        };
+
+        // Icons
+        const HomeIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+        );
+
+        const HistoryIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M12 7v5l4 2"/>
+          </svg>
+        );
+
+        const UserIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        );
+
+        const ChevronRightIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        );
+
+        const PlusIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        );
+
+        const XIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        );
+
+        const CheckIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        );
+
+        const RefreshIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+          </svg>
+        );
+
+        const ClipboardIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+          </svg>
+        );
+
+        const AlertCircleIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        );
+
+        const CalendarIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+        );
+
+        const UsersIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        );
+
+        const LogoutIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+        );
+
+        const SettingsIcon = () => (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        );
+
+        function QMedApp() {
+           const [currentScreen, setCurrentScreen] = useState('splash');
+           const [user, setUser] = useState(null);
+           const [patients, setPatients] = useState([]);
+           const [tickets, setTickets] = useState([]);
+           const [complaints, setComplaints] = useState([]);
+           const [selectedPatient, setSelectedPatient] = useState(null);
+           const [selectedTicket, setSelectedTicket] = useState(null);
+           const [selectedClinic, setSelectedClinic] = useState(null);
+           const [complaintData, setComplaintData] = useState(null);
+
+          useEffect(() => {
+            if (currentScreen === 'splash') {
+              setTimeout(() => setCurrentScreen('login'), 2000);
+            }
+          }, [currentScreen]);
+
+          useEffect(() => {
+            const savedPatients = localStorage.getItem('qmed_patients');
+            const savedTickets = localStorage.getItem('qmed_tickets');
+            const savedComplaints = localStorage.getItem('qmed_complaints');
+            const savedUser = localStorage.getItem('qmed_user');
+            if (savedPatients) setPatients(JSON.parse(savedPatients));
+            if (savedTickets) setTickets(JSON.parse(savedTickets));
+            if (savedComplaints) setComplaints(JSON.parse(savedComplaints));
+            if (savedUser) setUser(JSON.parse(savedUser));
+          }, []);
+
+          useEffect(() => {
+            localStorage.setItem('qmed_patients', JSON.stringify(patients));
+          }, [patients]);
+
+          useEffect(() => {
+            localStorage.setItem('qmed_tickets', JSON.stringify(tickets));
+          }, [tickets]);
+
+          useEffect(() => {
+            localStorage.setItem('qmed_complaints', JSON.stringify(complaints));
+          }, [complaints]);
+
+          useEffect(() => {
+            if (user) {
+              localStorage.setItem('qmed_user', JSON.stringify(user));
+            } else {
+              localStorage.removeItem('qmed_user');
+            }
+          }, [user]);
+
+          const handleLogin = async (email, password) => {
+            const result = await mockAuth.login(email, password);
+            if (result.success) {
+              setUser(result.user);
+              setCurrentScreen('home');
+            }
+          };
+
+          const handleSignup = async (data) => {
+            const result = await mockAuth.signup(data);
+            if (result.success) {
+              setUser(result.user);
+              setCurrentScreen('home');
+            }
+          };
+
+          const handleLogout = () => {
+            setUser(null);
+            setCurrentScreen('login');
+          };
+
+          const addPatient = (patientData) => {
+            const newPatient = { ...patientData, id: generateId() };
+            setPatients([...patients, newPatient]);
+            setCurrentScreen('home');
+          };
+
+          const takeTicket = (clinicName, patient, complaintData) => {
+            const queueNumber = tickets.filter(t => t.clinic === clinicName && t.status === 'active').length + 1;
+            const newTicket = {
+              id: generateId(),
+              ticketNumber: `P-${String(queueNumber).padStart(3, '0')}`,
+              queueNumber: queueNumber,
+              currentQueue: Math.max(1, queueNumber - 3),
+              clinic: clinicName,
+              patientId: patient.id,
+              patientName: patient.fullName,
+              complaint: complaintData.complaint,
+              examinationDate: complaintData.examinationDate,
+              handledBy: complaintData.handledBy,
+              date: new Date().toLocaleDateString('id-ID'),
+              time: new Date().toLocaleTimeString('id-ID'),
+              status: 'active',
+              estimatedWait: queueNumber * 15
+            };
+            setTickets([...tickets, newTicket]);
+            setSelectedTicket(newTicket);
+            
+            // Save complaint
+            const newComplaint = {
+              id: generateId(),
+              ticketId: newTicket.id,
+              patientId: patient.id,
+              patientName: patient.fullName,
+              complaint: complaintData.complaint,
+              examinationDate: complaintData.examinationDate,
+              handledBy: complaintData.handledBy,
+              date: newTicket.date,
+              time: newTicket.time
+            };
+            setComplaints([...complaints, newComplaint]);
+            
+            setCurrentScreen('ticket-confirmation');
+          };
+
+          const cancelTicket = (ticketId) => {
+            setTickets(tickets.map(t => 
+              t.id === ticketId ? { ...t, status: 'cancelled' } : t
+            ));
+            setCurrentScreen('history');
+          };
+
+          const refreshTicketStatus = (ticketId) => {
+            setTickets(tickets.map(t => {
+              if (t.id === ticketId && t.status === 'active') {
+                const newCurrentQueue = Math.min(t.currentQueue + 1, t.queueNumber);
+                const newEstimatedWait = Math.max(0, (t.queueNumber - newCurrentQueue) * 15);
+                return { ...t, currentQueue: newCurrentQueue, estimatedWait: newEstimatedWait };
+              }
+              return t;
+            }));
+          };
+
+          const renderScreen = () => {
+            switch (currentScreen) {
+              case 'splash':
+                return <SplashScreen />;
+              case 'login':
+                return <LoginScreen onLogin={handleLogin} onNavigate={setCurrentScreen} />;
+              case 'signup':
+                return <SignupScreen onSignup={handleSignup} onNavigate={setCurrentScreen} />;
+              case 'home':
+                return <HomeScreen 
+                  user={user} 
+                  patients={patients} 
+                  tickets={tickets}
+                  onNavigate={setCurrentScreen}
+                  onSelectPatient={setSelectedPatient}
+                  onLogout={handleLogout}
+                />;
+              case 'add-patient':
+                return <AddPatientScreen onSave={addPatient} onBack={() => setCurrentScreen('home')} />;
+              case 'select-clinic':
+                return <SelectClinicScreen 
+                  selectedPatient={selectedPatient}
+                  onSelectClinic={(clinic) => {
+                    setSelectedClinic(clinic);
+                    setCurrentScreen('complaint');
+                  }}
+                  onBack={() => setCurrentScreen('home')}
+                />;
+              case 'complaint':
+                return <ComplaintScreen 
+                  selectedPatient={selectedPatient}
+                  selectedClinic={selectedClinic}
+                  onTakeTicket={takeTicket}
+                  onBack={() => setCurrentScreen('select-clinic')}
+                />;
+              case 'ticket-confirmation':
+                return <TicketConfirmationScreen 
+                  ticket={selectedTicket}
+                  onNavigate={setCurrentScreen}
+                />;
+              case 'history':
+                return <HistoryScreen 
+                  tickets={tickets}
+                  patients={patients}
+                  onNavigate={setCurrentScreen}
+                  onSelectTicket={setSelectedTicket}
+                />;
+              case 'ticket-detail':
+                return <TicketDetailScreen 
+                  ticket={selectedTicket}
+                  patient={patients.find(p => p.id === selectedTicket?.patientId)}
+                  onCancel={cancelTicket}
+                  onRefresh={refreshTicketStatus}
+                  onBack={() => setCurrentScreen('history')}
+                />;
+              case 'profile':
+                return <ProfileScreen 
+                  user={user}
+                  onLogout={handleLogout}
+                  onNavigate={setCurrentScreen}
+                />;
+              default:
+                return <SplashScreen />;
+            }
+          };
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+              <div className="max-w-7xl mx-auto">
+                {renderScreen()}
+              </div>
+            </div>
+          );
+        }
+
+        function SplashScreen() {
+          return (
+            <div className="h-screen flex items-center justify-center gradient-bg">
+              <div className="text-center animate-fade-in">
+                <div className="w-32 h-32 mx-auto mb-6 bg-white rounded-3xl flex items-center justify-center card-shadow-lg">
+                  <div className="text-emerald-500" style={{transform: 'scale(2)'}}>
+                    <UserIcon />
+                  </div>
+                </div>
+                <h1 className="text-5xl font-bold text-white mb-2">Q-Med</h1>
+                <p className="text-emerald-100 text-lg">Queue Management System</p>
+                <div className="mt-8">
+                  <div className="inline-block">
+                    <div className="flex space-x-2">
+                      <div className="w-3 h-3 bg-white rounded-full animate-bounce" style={{animationDelay: '0s'}}></div>
+                      <div className="w-3 h-3 bg-white rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                      <div className="w-3 h-3 bg-white rounded-full animate-bounce" style={{animationDelay: '0.4s'}}></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        function LoginScreen({ onLogin, onNavigate }) {
+          const [email, setEmail] = useState('');
+          const [password, setPassword] = useState('');
+
+          return (
+            <div className="min-h-screen gradient-bg flex items-center justify-center p-4">
+              <div className="w-full max-w-md">
+                <div className="text-center mb-8 animate-fade-in">
+                  <div className="w-24 h-24 mx-auto mb-6 bg-white rounded-3xl flex items-center justify-center card-shadow-lg">
+                    <div className="text-emerald-500" style={{transform: 'scale(1.5)'}}>
+                      <UserIcon />
+                    </div>
+                  </div>
+                  <h2 className="text-4xl font-bold text-white mb-2">Q-Med</h2>
+                  <p className="text-emerald-100 text-lg">Selamat Datang Kembali</p>
+                </div>
+                
+                <div className="glass-effect rounded-3xl p-8 card-shadow-lg animate-fade-in">
+                  <form onSubmit={(e) => { e.preventDefault(); onLogin(email, password); }} className="space-y-5">
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Email</label>
+                      <input
+                        type="email"
+                        placeholder="nama@email.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 outline-none focus:border-emerald-500 transition"
+                        required
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+                      <input
+                        type="password"
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 outline-none focus:border-emerald-500 transition"
+                        required
+                      />
+                    </div>
+                    
+                    <button type="submit" className="w-full gradient-bg text-white font-bold py-4 rounded-xl hover:shadow-lg transition transform hover:scale-105">
+                      Masuk
+                    </button>
+                    
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('signup')}
+                      className="w-full bg-white text-emerald-600 font-bold py-4 rounded-xl border-2 border-emerald-600 hover:bg-emerald-50 transition"
+                    >
+                      Buat Akun Baru
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        function SignupScreen({ onSignup, onNavigate }) {
+          const [formData, setFormData] = useState({
+            fullName: '', email: '', phone: '', password: '', confirmPassword: ''
+          });
+
+          const handleSubmit = (e) => {
+            e.preventDefault();
+            if (formData.password === formData.confirmPassword) {
+              onSignup(formData);
+            } else {
+              alert('Password tidak cocok');
+            }
+          };
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4">
+              <div className="max-w-2xl mx-auto">
+                <div className="gradient-bg rounded-t-3xl p-8 text-center">
+                  <h2 className="text-3xl font-bold text-white">Buat Akun Baru</h2>
+                  <p className="text-emerald-100 mt-2">Lengkapi data diri Anda</p>
+                </div>
+                
+                <div className="bg-white rounded-b-3xl p-8 card-shadow-lg">
+                  <form onSubmit={handleSubmit} className="grid md:grid-cols-2 gap-6">
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Nama Lengkap</label>
+                      <input type="text" value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} 
+                        className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 transition" required />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Email</label>
+                      <input type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} 
+                        className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 transition" required />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">No. Telepon</label>
+                      <input type="tel" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} 
+                        className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 transition" required />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+                      <input type="password" value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} 
+                        className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 transition" required />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Konfirmasi Password</label>
+                      <input type="password" value={formData.confirmPassword} onChange={(e) => setFormData({...formData, confirmPassword: e.target.value})} 
+                        className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 transition" required />
+                    </div>
+                    
+                    <div className="md:col-span-2 space-y-3 mt-4">
+                      <button type="submit" className="w-full gradient-bg text-white font-bold py-4 rounded-xl hover:shadow-lg transition transform hover:scale-105">
+                        Daftar Sekarang
+                      </button>
+                      
+                      <button type="button" onClick={() => onNavigate('login')} className="w-full text-emerald-600 font-semibold">
+                        Sudah punya akun? Masuk
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        function HomeScreen({ user, patients, tickets, onNavigate, onSelectPatient, onLogout }) {
+          const activeTickets = tickets.filter(t => t.status === 'active');
+          const currentTicket = activeTickets[0];
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 pb-24">
+              {/* Header */}
+              <div className="gradient-bg rounded-b-3xl p-6 md:p-8 card-shadow-lg">
+                <div className="max-w-6xl mx-auto">
+                  <div className="flex items-center justify-between mb-8">
+                    <div>
+                      <h1 className="text-3xl md:text-4xl font-bold text-white">Q-Med</h1>
+                      <p className="text-emerald-100 mt-1">Sistem Antrian Klinik</p>
+                    </div>
+                    <div className="flex items-center space-x-3">
+                      <div className="text-right hidden md:block">
+                        <p className="text-white font-semibold">{user?.name}</p>
+                        <p className="text-emerald-100 text-sm">{user?.email}</p>
+                      </div>
+                      <button 
+                        onClick={onLogout}
+                        className="bg-white/20 hover:bg-white/30 text-white p-2 rounded-xl transition"
+                        title="Logout"
+                      >
+                        <LogoutIcon />
+                      </button>
+                    </div>
+                  </div>
+                  
+                  {currentTicket && (
+                    <div className="glass-effect rounded-2xl p-6 card-shadow-lg animate-fade-in">
+                      <div className="flex justify-between items-center mb-4">
+                        <div>
+                          <p className="text-gray-600 text-sm font-medium mb-1">Nomor Antrian Anda</p>
+                          <p className="text-4xl md:text-5xl font-bold text-emerald-600">{currentTicket.ticketNumber}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-gray-600 text-sm font-medium mb-1">Antrian Saat Ini</p>
+                          <p className="text-3xl md:text-4xl font-bold text-gray-800">{currentTicket.currentQueue}</p>
+                        </div>
+                      </div>
+                      <div className="border-t-2 border-gray-200 pt-4 mt-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm text-gray-600 mb-1">Klinik / Poli</p>
+                            <p className="font-bold text-gray-800 text-lg">{currentTicket.clinic}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-sm text-gray-600 mb-1">Estimasi Tunggu</p>
+                            <p className="font-bold text-emerald-600 text-lg">{currentTicket.estimatedWait} menit</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Patient List */}
+              <div className="max-w-6xl mx-auto p-6 md:p-8">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-2xl font-bold text-gray-800">Daftar Pasien</h3>
+                  <span className="text-sm font-medium text-gray-500 bg-gray-200 px-4 py-2 rounded-full">
+                    {patients.length} Pasien
+                  </span>
+                </div>
+                
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {patients.map((patient) => (
+                    <div 
+                      key={patient.id}
+                      onClick={() => {
+                        onSelectPatient(patient);
+                        onNavigate('select-clinic');
+                      }}
+                      className="bg-white rounded-2xl p-5 flex items-center justify-between cursor-pointer hover:shadow-lg transition transform hover:scale-105 card-shadow"
+                    >
+                      <div className="flex items-center flex-1">
+                        <div className="w-14 h-14 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-xl flex items-center justify-center mr-4 card-shadow">
+                          <div className="text-white">
+                            <UserIcon />
+                          </div>
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-bold text-gray-800 text-lg mb-1">{patient.fullName}</p>
+                          <p className="text-sm text-gray-500">NIK: {patient.nik}</p>
+                          <p className="text-xs text-emerald-600 font-medium mt-1">BPJS: {patient.bpjsNumber}</p>
+                        </div>
+                      </div>
+                      <div className="text-gray-400">
+                        <ChevronRightIcon />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  onClick={() => onNavigate('add-patient')}
+                  className="w-full mt-6 gradient-bg text-white font-bold py-5 rounded-2xl flex items-center justify-center hover:shadow-lg transition transform hover:scale-105 card-shadow-lg"
+                >
+                  <div className="mr-3">
+                    <PlusIcon />
+                  </div>
+                  Tambah Pasien Baru
+                </button>
+              </div>
+
+              <BottomNav active="home" onNavigate={onNavigate} />
+            </div>
+          );
+        }
+
+        function AddPatientScreen({ onSave, onBack }) {
+          const [formData, setFormData] = useState({
+            fullName: '', nik: '', dateOfBirth: '', gender: '', bpjsNumber: '', address: ''
+          });
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+              <div className="gradient-bg p-6 md:p-8 card-shadow">
+                <div className="max-w-4xl mx-auto">
+                  <div className="flex items-center">
+                    <button onClick={onBack} className="text-white mr-4 hover:bg-emerald-600 p-2 rounded-xl transition">
+                      <XIcon />
+                    </button>
+                    <div>
+                      <h2 className="text-2xl md:text-3xl font-bold text-white">Tambah Pasien</h2>
+                      <p className="text-emerald-100 mt-1">Lengkapi data pasien baru</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="max-w-4xl mx-auto p-6 md:p-8">
+                <div className="bg-white rounded-3xl p-6 md:p-8 card-shadow-lg">
+                  <form onSubmit={(e) => { e.preventDefault(); onSave(formData); }} className="grid md:grid-cols-2 gap-6">
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-bold text-gray-700 mb-2">Nama Lengkap</label>
+                      <input type="text" value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} 
+                        className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 focus:bg-white transition" 
+                        placeholder="Masukkan nama lengkap" required />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">NIK</label>
+                      <input type="text" value={formData.nik} onChange={(e) => setFormData({...formData, nik: e.target.value})} 
+                        className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 focus:bg-white transition" 
+                        placeholder="16 digit NIK" maxLength="16" required />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">No. BPJS</label>
+                      <input type="text" value={formData.bpjsNumber} onChange={(e) => setFormData({...formData, bpjsNumber: e.target.value})} 
+                        className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 focus:bg-white transition" 
+                        placeholder="13 digit No. BPJS" maxLength="13" required />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">Tanggal Lahir</label>
+                      <input type="date" value={formData.dateOfBirth} onChange={(e) => setFormData({...formData, dateOfBirth: e.target.value})} 
+                        className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 focus:bg-white transition" required />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">Jenis Kelamin</label>
+                      <select value={formData.gender} onChange={(e) => setFormData({...formData, gender: e.target.value})} 
+                        className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 focus:bg-white transition" required>
+                        <option value="">Pilih jenis kelamin</option>
+                        <option value="Laki-laki">Laki-laki</option>
+                        <option value="Perempuan">Perempuan</option>
+                      </select>
+                    </div>
+                    
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-bold text-gray-700 mb-2">Alamat Lengkap</label>
+                      <textarea value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} 
+                        className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 focus:bg-white transition" 
+                        rows="3" placeholder="Masukkan alamat lengkap" required />
+                    </div>
+                    
+                    <div className="md:col-span-2 mt-4">
+                      <button type="submit" className="w-full gradient-bg text-white font-bold py-4 rounded-xl hover:shadow-lg transition transform hover:scale-105">
+                        Simpan Data Pasien
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        function SelectClinicScreen({ selectedPatient, onSelectClinic, onBack }) {
+          const clinics = [
+            { 
+              name: 'Poli Umum', 
+              icon: '🏥', 
+              color: 'from-blue-400 to-blue-600',
+              doctors: ['dr. Rina (Hari ini)', 'dr. Budi (Besok)', 'dr. Sari (Lusa)']
+            },
+            { 
+              name: 'Poli Gigi', 
+              icon: '🦷', 
+              color: 'from-purple-400 to-purple-600',
+              doctors: ['drg. Ahmad (Hari ini)', 'drg. Linda (Besok)', 'drg. Putri (Lusa)']
+            },
+            { 
+              name: 'Poli Anak', 
+              icon: '👶', 
+              color: 'from-pink-400 to-pink-600',
+              doctors: ['dr. Maya (Hari ini)', 'dr. Eka (Besok)', 'dr. Fitri (Lusa)']
+            },
+            { 
+              name: 'Poli Mata', 
+              icon: '👁️', 
+              color: 'from-cyan-400 to-cyan-600',
+              doctors: ['dr. Arif (Hari ini)', 'dr. Nina (Besok)', 'dr. Dewi (Lusa)']
+            },
+            { 
+              name: 'Poli THT', 
+              icon: '👂', 
+              color: 'from-orange-400 to-orange-600',
+              doctors: ['dr. Rizal (Hari ini)', 'dr. Dian (Besok)', 'dr. Putra (Lusa)']
+            },
+            { 
+              name: 'Poli Kulit', 
+              icon: '💆', 
+              color: 'from-teal-400 to-teal-600',
+              doctors: ['dr. Siska (Hari ini)', 'dr. Rama (Besok)', 'dr. Tuti (Lusa)']
+            }
+          ];
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+              <div className="gradient-bg p-6 md:p-8 card-shadow">
+                <div className="max-w-6xl mx-auto">
+                  <div className="flex items-center">
+                    <button onClick={onBack} className="text-white mr-4 hover:bg-emerald-600 p-2 rounded-xl transition">
+                      <XIcon />
+                    </button>
+                    <div>
+                      <h2 className="text-2xl md:text-3xl font-bold text-white">Pilih Poli/Klinik</h2>
+                      <p className="text-emerald-100 mt-1">Pilih tujuan pemeriksaan</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="max-w-6xl mx-auto p-6 md:p-8">
+                {selectedPatient && (
+                  <div className="bg-white rounded-2xl p-6 mb-6 card-shadow-lg">
+                    <p className="text-sm font-bold text-gray-500 mb-3">PASIEN TERPILIH</p>
+                    <div className="flex items-center">
+                      <div className="w-14 h-14 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-xl flex items-center justify-center mr-4">
+                        <div className="text-white">
+                          <UserIcon />
+                        </div>
+                      </div>
+                      <div>
+                        <p className="font-bold text-gray-800 text-lg">{selectedPatient.fullName}</p>
+                        <p className="text-sm text-gray-500">NIK: {selectedPatient.nik}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="mb-8">
+                  <p className="text-sm font-bold text-gray-700 mb-4">PILIH KLINIK / POLI</p>
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {clinics.map((clinic) => (
+                      <button
+                        key={clinic.name}
+                        onClick={() => onSelectClinic(clinic)}
+                        className={`p-6 rounded-2xl text-left font-bold transition transform hover:scale-105 card-shadow-lg bg-white text-gray-800 hover:shadow-xl`}
+                      >
+                        <div className="text-4xl mb-3">{clinic.icon}</div>
+                        <div className="text-lg mb-2">{clinic.name}</div>
+                        <div className="text-sm text-gray-600">
+                          <p className="font-semibold mb-1">Jadwal Dokter:</p>
+                          <ul className="space-y-1">
+                            {clinic.doctors.map((doctor, idx) => (
+                              <li key={idx} className="text-xs flex items-center">
+                                <span className="w-1 h-1 bg-emerald-500 rounded-full mr-2"></span>
+                                {doctor}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div className="mt-4 flex items-center text-emerald-600 text-sm">
+                          <ChevronRightIcon />
+                          <span className="ml-1">Pilih Poli</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  onClick={onBack}
+                  className="w-full bg-gray-200 text-gray-700 font-bold py-5 rounded-2xl hover:bg-gray-300 transition"
+                >
+                  Kembali
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        function ComplaintScreen({ selectedPatient, selectedClinic, onTakeTicket, onBack }) {
+          const [complaintData, setComplaintData] = useState({
+            complaint: '',
+            examinationDate: new Date().toISOString().split('T')[0],
+            handledBy: ''
+          });
+
+          // Generate jadwal dokter berdasarkan tanggal yang dipilih
+          const getDoctorsForDate = (date) => {
+            const selectedDate = new Date(date);
+            const day = selectedDate.getDay(); // 0 = Minggu, 1 = Senin, dst
+            const dateString = selectedDate.toLocaleDateString('id-ID');
+            
+            // Logika sederhana: dokter bergantian berdasarkan hari
+            if (selectedClinic?.name === 'Poli Umum') {
+              if (day === 1 || day === 3 || day === 5) return ['dr. Rina', 'dr. Budi'];
+              return ['dr. Sari', 'dr. Eka'];
+            } else if (selectedClinic?.name === 'Poli Gigi') {
+              if (day === 2 || day === 4) return ['drg. Ahmad', 'drg. Linda'];
+              return ['drg. Putri', 'drg. Santoso'];
+            } else if (selectedClinic?.name === 'Poli Anak') {
+              if (day === 1 || day === 4) return ['dr. Maya', 'dr. Eka'];
+              return ['dr. Fitri', 'dr. Rudi'];
+            } else if (selectedClinic?.name === 'Poli Mata') {
+              if (day === 2 || day === 5) return ['dr. Arif', 'dr. Nina'];
+              return ['dr. Dewi', 'dr. Agus'];
+            } else if (selectedClinic?.name === 'Poli THT') {
+              if (day === 3 || day === 6) return ['dr. Rizal', 'dr. Dian'];
+              return ['dr. Putra', 'dr. Lina'];
+            } else if (selectedClinic?.name === 'Poli Kulit') {
+              if (day === 1 || day === 4) return ['dr. Siska', 'dr. Rama'];
+              return ['dr. Tuti', 'dr. Hendra'];
+            }
+            return ['dr. Umum'];
+          };
+
+          // Update dokter saat tanggal berubah
+          useEffect(() => {
+            const doctors = getDoctorsForDate(complaintData.examinationDate);
+            setComplaintData(prev => ({
+              ...prev,
+              handledBy: doctors[0] || ''
+            }));
+          }, [complaintData.examinationDate, selectedClinic]);
+
+          const handleSubmit = (e) => {
+            e.preventDefault();
+            if (!complaintData.complaint.trim()) {
+              alert('Harap isi keluhan pasien');
+              return;
+            }
+            if (!complaintData.handledBy) {
+              alert('Harap pilih dokter');
+              return;
+            }
+            onTakeTicket(selectedClinic.name, selectedPatient, complaintData);
+          };
+
+          const doctors = getDoctorsForDate(complaintData.examinationDate);
+          const selectedDate = new Date(complaintData.examinationDate);
+          const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+          const dayName = dayNames[selectedDate.getDay()];
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+              <div className="gradient-bg p-6 md:p-8 card-shadow">
+                <div className="max-w-4xl mx-auto">
+                  <div className="flex items-center">
+                    <button onClick={onBack} className="text-white mr-4 hover:bg-emerald-600 p-2 rounded-xl transition">
+                      <XIcon />
+                    </button>
+                    <div>
+                      <h2 className="text-2xl md:text-3xl font-bold text-white">Keluhan Pasien</h2>
+                      <p className="text-emerald-100 mt-1">Lengkapi data pemeriksaan</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="max-w-4xl mx-auto p-6 md:p-8">
+                <div className="bg-white rounded-3xl p-6 md:p-8 card-shadow-lg">
+                  {selectedPatient && selectedClinic && (
+                    <div className="mb-8 pb-6 border-b-2 border-gray-100">
+                      <div className="grid md:grid-cols-2 gap-6">
+                        <div>
+                          <p className="text-sm font-medium text-gray-500 mb-1">Pasien</p>
+                          <div className="flex items-center">
+                            <div className="w-12 h-12 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-xl flex items-center justify-center mr-3">
+                              <div className="text-white">
+                                <UserIcon />
+                              </div>
+                            </div>
+                            <div>
+                              <p className="font-bold text-gray-800 text-lg">{selectedPatient.fullName}</p>
+                              <p className="text-sm text-gray-500">NIK: {selectedPatient.nik}</p>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div>
+                          <p className="text-sm font-medium text-gray-500 mb-1">Poli/Klinik Tujuan</p>
+                          <div className="flex items-center">
+                            <div className="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl flex items-center justify-center mr-3">
+                              <div className="text-white text-xl">
+                                {selectedClinic.icon}
+                              </div>
+                            </div>
+                            <div>
+                              <p className="font-bold text-gray-800 text-lg">{selectedClinic.name}</p>
+                              <p className="text-sm text-gray-500">Pemeriksaan medis</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSubmit} className="space-y-6">
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 mb-2 flex items-center">
+                          <div className="text-emerald-600 mr-2">
+                            <CalendarIcon />
+                          </div>
+                          <span>Tanggal Pemeriksaan</span>
+                        </label>
+                        <input
+                          type="date"
+                          value={complaintData.examinationDate}
+                          onChange={(e) => setComplaintData({...complaintData, examinationDate: e.target.value})}
+                          className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 focus:bg-white transition"
+                          required
+                          min={new Date().toISOString().split('T')[0]}
+                        />
+                        <p className="text-sm text-emerald-600 mt-2 font-medium">
+                          📅 {dayName}, {selectedDate.toLocaleDateString('id-ID')}
+                        </p>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 mb-2 flex items-center">
+                          <div className="text-emerald-600 mr-2">
+                            <UsersIcon />
+                          </div>
+                          <span>Ditangani Oleh</span>
+                        </label>
+                        <select
+                          value={complaintData.handledBy}
+                          onChange={(e) => setComplaintData({...complaintData, handledBy: e.target.value})}
+                          className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 focus:bg-white transition"
+                          required
+                        >
+                          <option value="">Pilih dokter...</option>
+                          {doctors.map((doctor, index) => (
+                            <option key={index} value={doctor}>{doctor}</option>
+                          ))}
+                        </select>
+                        <p className="text-xs text-gray-500 mt-2">
+                          * Dokter tersedia berdasarkan jadwal harian
+                        </p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2 flex items-center">
+                        <div className="text-emerald-600 mr-2">
+                          <AlertCircleIcon />
+                        </div>
+                        <span>Keluhan Pasien</span>
+                      </label>
+                      <textarea
+                        value={complaintData.complaint}
+                        onChange={(e) => setComplaintData({...complaintData, complaint: e.target.value})}
+                        className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl outline-none focus:border-emerald-500 focus:bg-white transition"
+                        rows="5"
+                        placeholder="Jelaskan keluhan yang dialami pasien..."
+                        required
+                      />
+                    </div>
+
+                    <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-200">
+                      <h4 className="font-bold text-emerald-800 mb-2">📋 Informasi Pemeriksaan:</h4>
+                      <ul className="text-sm text-emerald-700 space-y-1">
+                        <li>• Poli: {selectedClinic?.name}</li>
+                        <li>• Tanggal: {dayName}, {selectedDate.toLocaleDateString('id-ID')}</li>
+                        <li>• Dokter: {complaintData.handledBy || '(Belum dipilih)'}</li>
+                        <li>• Pasien: {selectedPatient?.fullName}</li>
+                      </ul>
+                    </div>
+
+                    <div className="pt-4">
+                      <button 
+                        type="submit"
+                        className="w-full gradient-bg text-white font-bold py-5 rounded-2xl hover:shadow-lg transition transform hover:scale-105 flex items-center justify-center"
+                      >
+                        <span>Ambil Tiket Antrian</span>
+                        <div className="ml-2">
+                          <ChevronRightIcon />
+                        </div>
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        function TicketConfirmationScreen({ ticket, onNavigate }) {
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-6">
+              <div className="w-full max-w-2xl animate-fade-in">
+                <div className="bg-white rounded-3xl p-8 md:p-12 text-center card-shadow-lg">
+                  <div className="w-24 h-24 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-3xl flex items-center justify-center mx-auto mb-6 card-shadow-lg">
+                    <div className="text-white" style={{transform: 'scale(2)'}}>
+                      <CheckIcon />
+                    </div>
+                  </div>
+                  
+                  <h2 className="text-3xl md:text-4xl font-bold text-gray-800 mb-3">Tiket Berhasil Diambil!</h2>
+                  <p className="text-gray-600 mb-8 text-lg">Nomor antrian Anda</p>
+                  
+                  <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-3xl p-8 mb-8 card-shadow">
+                    <p className="text-6xl md:text-7xl font-bold text-emerald-600 mb-3">{ticket.ticketNumber}</p>
+                    <p className="text-gray-700 font-semibold text-xl mb-2">{ticket.clinic}</p>
+                    <p className="text-sm text-gray-500">
+                      📅 {ticket.examinationDate} • 🕐 {ticket.time}
+                    </p>
+                    <p className="text-sm text-gray-500 mt-2">
+                      👨‍⚕️ Dokter: {ticket.handledBy}
+                    </p>
+                  </div>
+                  
+                  <div className="grid md:grid-cols-2 gap-4 mb-8">
+                    <div className="bg-gray-50 rounded-2xl p-5">
+                      <p className="text-sm text-gray-600 mb-2 font-medium">Antrian Saat Ini</p>
+                      <p className="text-3xl font-bold text-gray-800">{ticket.currentQueue}</p>
+                    </div>
+                    <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-2xl p-5">
+                      <p className="text-sm text-gray-600 mb-2 font-medium">Estimasi Tunggu</p>
+                      <p className="text-3xl font-bold text-emerald-600">{ticket.estimatedWait} mnt</p>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => onNavigate('home')}
+                    className="w-full gradient-bg text-white font-bold py-5 rounded-2xl hover:shadow-lg transition transform hover:scale-105"
+                  >
+                    Kembali ke Beranda
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        function HistoryScreen({ tickets, onNavigate, onSelectTicket }) {
+          const [activeTab, setActiveTab] = useState('active');
+          const activeTickets = tickets.filter(t => t.status === 'active');
+          const historyTickets = tickets.filter(t => t.status !== 'active');
+          const displayTickets = activeTab === 'active' ? activeTickets : historyTickets;
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 pb-24">
+              <div className="gradient-bg p-6 md:p-8 rounded-b-3xl card-shadow">
+                <div className="max-w-6xl mx-auto">
+                  <h2 className="text-3xl md:text-4xl font-bold text-white">Riwayat Antrian</h2>
+                  <p className="text-emerald-100 mt-2">Lihat semua tiket antrian Anda</p>
+                </div>
+              </div>
+
+              <div className="max-w-6xl mx-auto">
+                <div className="bg-white border-b card-shadow sticky top-0 z-10">
+                  <div className="flex">
+                    <button onClick={() => setActiveTab('active')}
+                      className={`flex-1 py-5 font-bold transition text-lg ${
+                        activeTab === 'active' 
+                          ? 'text-emerald-600 border-b-4 border-emerald-600' 
+                          : 'text-gray-500'
+                      }`}>
+                      <span>Aktif</span>
+                      <span className="ml-2 bg-emerald-100 text-emerald-600 px-3 py-1 rounded-full text-sm">
+                        {activeTickets.length}
+                      </span>
+                    </button>
+                    <button onClick={() => setActiveTab('history')}
+                      className={`flex-1 py-5 font-bold transition text-lg ${
+                        activeTab === 'history' 
+                          ? 'text-emerald-600 border-b-4 border-emerald-600' 
+                          : 'text-gray-500'
+                      }`}>
+                      <span>Riwayat</span>
+                      <span className="ml-2 bg-gray-200 text-gray-600 px-3 py-1 rounded-full text-sm">
+                        {historyTickets.length}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-6 md:p-8">
+                  {displayTickets.length === 0 ? (
+                    <div className="text-center py-20">
+                      <div className="w-24 h-24 bg-gray-100 rounded-3xl flex items-center justify-center mx-auto mb-6">
+                        <div className="text-gray-400" style={{transform: 'scale(2)'}}>
+                          <ClipboardIcon />
+                        </div>
+                      </div>
+                      <p className="text-gray-500 text-lg font-medium">Tidak ada tiket</p>
+                    </div>
+                  ) : (
+                    <div className="grid md:grid-cols-2 gap-4">
+                      {displayTickets.map((ticket) => (
+                        <div
+                          key={ticket.id}
+                          onClick={() => { onSelectTicket(ticket); onNavigate('ticket-detail'); }}
+                          className="bg-white rounded-2xl p-6 cursor-pointer hover:shadow-xl transition transform hover:scale-105 card-shadow"
+                        >
+                          <div className="flex justify-between items-start mb-4">
+                            <div>
+                              <p className="text-4xl font-bold text-emerald-600 mb-2">{ticket.ticketNumber}</p>
+                              <p className="text-sm text-gray-600 font-medium">{ticket.clinic}</p>
+                            </div>
+                            <span className={`px-4 py-2 rounded-xl text-xs font-bold ${
+                              ticket.status === 'active' 
+                                ? 'bg-green-100 text-green-700' 
+                                : 'bg-red-100 text-red-700'
+                            }`}>
+                              {ticket.status === 'active' ? 'AKTIF' : 'SELESAI'}
+                            </span>
+                          </div>
+                          <div className="border-t-2 border-gray-100 pt-4">
+                            <p className="text-sm text-gray-600 mb-1"><span className="font-semibold">Pasien:</span> {ticket.patientName}</p>
+                            <p className="text-sm text-gray-500 mb-1"><span className="font-semibold">Tanggal:</span> {ticket.examinationDate}</p>
+                            <p className="text-sm text-gray-500"><span className="font-semibold">Dokter:</span> {ticket.handledBy}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <BottomNav active="history" onNavigate={onNavigate} />
+            </div>
+          );
+        }
+
+        function TicketDetailScreen({ ticket, patient, onCancel, onRefresh, onBack }) {
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+              <div className="gradient-bg p-6 md:p-8 card-shadow">
+                <div className="max-w-4xl mx-auto">
+                  <div className="flex items-center">
+                    <button onClick={onBack} className="text-white mr-4 hover:bg-emerald-600 p-2 rounded-xl transition">
+                      <XIcon />
+                    </button>
+                    <div>
+                      <h2 className="text-2xl md:text-3xl font-bold text-white">Detail Tiket</h2>
+                      <p className="text-emerald-100 mt-1">Informasi lengkap tiket antrian</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="max-w-4xl mx-auto p-6 md:p-8">
+                <div className="bg-white rounded-3xl p-8 mb-6 text-center card-shadow-lg">
+                  <p className="text-gray-600 mb-3 font-semibold">Nomor Tiket</p>
+                  <p className="text-6xl md:text-7xl font-bold text-emerald-600 mb-6">{ticket.ticketNumber}</p>
+                  <span className={`inline-block px-6 py-3 rounded-2xl text-sm font-bold ${
+                    ticket.status === 'active' 
+                      ? 'bg-green-100 text-green-700' 
+                      : 'bg-red-100 text-red-700'
+                  }`}>
+                    {ticket.status === 'active' ? '● AKTIF' : '● SELESAI'}
+                  </span>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="bg-white rounded-3xl p-6 card-shadow-lg">
+                    <h3 className="font-bold text-gray-800 mb-6 text-xl flex items-center">
+                      <div className="text-emerald-600 mr-2">
+                        <ClipboardIcon />
+                      </div>
+                      Informasi Tiket
+                    </h3>
+                    
+                    <div className="space-y-4">
+                      <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+                        <span className="text-gray-600 font-medium">Klinik / Poli:</span>
+                        <span className="font-bold text-gray-800">{ticket.clinic}</span>
+                      </div>
+                      <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+                        <span className="text-gray-600 font-medium">Tanggal Pemeriksaan:</span>
+                        <span className="font-bold text-gray-800">{ticket.examinationDate}</span>
+                      </div>
+                      <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+                        <span className="text-gray-600 font-medium">Ditangani Oleh:</span>
+                        <span className="font-bold text-gray-800">{ticket.handledBy}</span>
+                      </div>
+                      <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+                        <span className="text-gray-600 font-medium">Tanggal Dibuat:</span>
+                        <span className="font-bold text-gray-800">{ticket.date}</span>
+                      </div>
+                      <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+                        <span className="text-gray-600 font-medium">Waktu:</span>
+                        <span className="font-bold text-gray-800">{ticket.time}</span>
+                      </div>
+                      {ticket.status === 'active' && (
+                        <>
+                          <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+                            <span className="text-gray-600 font-medium">Antrian Saat Ini:</span>
+                            <span className="font-bold text-emerald-600 text-xl">{ticket.currentQueue}</span>
+                          </div>
+                          <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+                            <span className="text-gray-600 font-medium">Nomor Antrian:</span>
+                            <span className="font-bold text-emerald-600 text-xl">{ticket.queueNumber}</span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-gray-600 font-medium">Estimasi Tunggu:</span>
+                            <span className="font-bold text-emerald-600 text-xl">{ticket.estimatedWait} menit</span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {patient && (
+                    <div className="bg-white rounded-3xl p-6 card-shadow-lg">
+                      <h3 className="font-bold text-gray-800 mb-6 text-xl flex items-center">
+                        <div className="text-emerald-600 mr-2">
+                          <UserIcon />
+                        </div>
+                        Informasi Pasien
+                      </h3>
+                      
+                      <div className="space-y-4">
+                        <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+                          <span className="text-gray-600 font-medium">Nama:</span>
+                          <span className="font-bold text-gray-800">{patient.fullName}</span>
+                        </div>
+                        <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+                          <span className="text-gray-600 font-medium">NIK:</span>
+                          <span className="font-bold text-gray-800">{patient.nik}</span>
+                        </div>
+                        <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+                          <span className="text-gray-600 font-medium">No. BPJS:</span>
+                          <span className="font-bold text-gray-800">{patient.bpjsNumber}</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-gray-600 font-medium">Jenis Kelamin:</span>
+                          <span className="font-bold text-gray-800">{patient.gender}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {ticket.complaint && (
+                  <div className="bg-white rounded-3xl p-6 mt-6 card-shadow-lg">
+                    <h3 className="font-bold text-gray-800 mb-4 text-xl flex items-center">
+                      <div className="text-emerald-600 mr-2">
+                        <AlertCircleIcon />
+                      </div>
+                      Keluhan Pasien
+                    </h3>
+                    <p className="text-gray-700 leading-relaxed bg-gray-50 p-4 rounded-xl">{ticket.complaint}</p>
+                  </div>
+                )}
+
+                {ticket.status === 'active' && (
+                  <div className="grid md:grid-cols-2 gap-4 mt-6">
+                    <button
+                      onClick={() => onRefresh(ticket.id)}
+                      className="gradient-bg text-white font-bold py-5 rounded-2xl hover:shadow-lg transition transform hover:scale-105 flex items-center justify-center"
+                    >
+                      <div className="mr-2">
+                        <RefreshIcon />
+                      </div>
+                      Refresh Status
+                    </button>
+                    
+                    <button
+                      onClick={() => { if (confirm('Apakah Anda yakin ingin membatalkan tiket ini?')) { onCancel(ticket.id); } }}
+                      className="bg-red-500 text-white font-bold py-5 rounded-2xl hover:bg-red-600 hover:shadow-lg transition transform hover:scale-105"
+                    >
+                      Batalkan Tiket
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        }
+
+        function ProfileScreen({ user, onLogout, onNavigate }) {
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 pb-24">
+              <div className="gradient-bg rounded-b-3xl p-6 md:p-8 card-shadow-lg">
+                <div className="max-w-6xl mx-auto">
+                  <div className="flex items-center justify-between mb-8">
+                    <div>
+                      <h1 className="text-3xl md:text-4xl font-bold text-white">Profil</h1>
+                      <p className="text-emerald-100 mt-1">Informasi akun Anda</p>
+                    </div>
+                    <button 
+                      onClick={() => onNavigate('home')}
+                      className="bg-white/20 hover:bg-white/30 text-white p-2 rounded-xl transition"
+                    >
+                      <XIcon />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="max-w-6xl mx-auto p-6 md:p-8">
+                <div className="bg-white rounded-3xl p-8 mb-6 card-shadow-lg">
+                  <div className="flex items-center mb-8">
+                    <div className="w-20 h-20 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-2xl flex items-center justify-center mr-6">
+                      <div className="text-white" style={{transform: 'scale(1.5)'}}>
+                        <UserIcon />
+                      </div>
+                    </div>
+                    <div>
+                      <h3 className="text-2xl font-bold text-gray-800">{user?.name}</h3>
+                      <p className="text-gray-600">{user?.email}</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-6">
+                    <div className="border-t border-gray-200 pt-6">
+                      <h4 className="font-bold text-gray-800 mb-4 text-lg">⚙️ Pengaturan</h4>
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-xl">
+                          <span className="text-gray-700">Notifikasi</span>
+                          <div className="w-12 h-6 bg-emerald-500 rounded-full relative">
+                            <div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full"></div>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-xl">
+                          <span className="text-gray-700">Bahasa</span>
+                          <span className="text-emerald-600 font-medium">Indonesia</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-4">
+                      <button
+                        onClick={onLogout}
+                        className="w-full bg-red-500 text-white font-bold py-4 rounded-xl hover:bg-red-600 hover:shadow-lg transition flex items-center justify-center"
+                      >
+                        <LogoutIcon />
+                        <span className="ml-2">Keluar dari Akun</span>
+                      </button>
+                      
+                      <button
+                        onClick={() => onNavigate('home')}
+                        className="w-full border-2 border-gray-300 text-gray-700 font-bold py-4 rounded-xl hover:bg-gray-50 transition mt-3"
+                      >
+                        Kembali ke Beranda
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-3xl p-6 card-shadow-lg">
+                  <h4 className="font-bold text-gray-800 mb-4">📱 Tentang Aplikasi</h4>
+                  <p className="text-gray-600 mb-2">Q-Med v1.0.0</p>
+                  <p className="text-sm text-gray-500">Sistem Antrian Klinik Digital</p>
+                </div>
+              </div>
+
+              <BottomNav active="profile" onNavigate={onNavigate} />
+            </div>
+          );
+        }
+
+        function BottomNav({ active, onNavigate }) {
+          return (
+            <div className="fixed bottom-0 left-0 right-0 bg-white border-t-2 border-gray-200 card-shadow-lg">
+              <div className="max-w-md mx-auto flex justify-around items-center h-20">
+                <button
+                  onClick={() => onNavigate('home')}
+                  className={`flex flex-col items-center justify-center flex-1 h-full transition ${
+                    active === 'home' ? 'text-emerald-600' : 'text-gray-400'
+                  }`}
+                >
+                  <HomeIcon />
+                  <span className="text-xs font-bold mt-1">Home</span>
+                </button>
+                
+                <button
+                  onClick={() => onNavigate('history')}
+                  className={`flex flex-col items-center justify-center flex-1 h-full transition ${
+                    active === 'history' ? 'text-emerald-600' : 'text-gray-400'
+                  }`}
+                >
+                  <HistoryIcon />
+                  <span className="text-xs font-bold mt-1">Riwayat</span>
+                </button>
+
+                <button
+                  onClick={() => onNavigate('profile')}
+                  className={`flex flex-col items-center justify-center flex-1 h-full transition ${
+                    active === 'profile' ? 'text-emerald-600' : 'text-gray-400'
+                  }`}
+                >
+                  <UserIcon />
+                  <span className="text-xs font-bold mt-1">Profil</span>
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<QMedApp />);
+    </script>
+</body>
+</html>
